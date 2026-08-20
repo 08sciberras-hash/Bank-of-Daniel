@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101114">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bank of Daniel">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Bank of Daniel</title>
+<style>
+:root{
+ --bg:#101114;--card:#191b20;--text:#f5f7fa;--muted:#a7adb7;
+ --track:#2a2d34;--accent:#55d98b;--accent2:#7cf0aa;--border:#30343c;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{
+ min-height:100vh;min-height:100dvh;
+ background:radial-gradient(circle at 20% 15%,rgba(85,217,139,.10),transparent 30%),
+            radial-gradient(circle at 80% 85%,rgba(85,217,139,.06),transparent 35%),var(--bg);
+ padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 24px);
+}
+.app{width:min(720px,100%);margin:0 auto}
+.card{background:rgba(25,27,32,.96);border:1px solid var(--border);border-radius:24px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.35)}
+.top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:22px}
+h1{margin:0 0 5px;font-size:clamp(30px,8vw,42px);letter-spacing:-1.4px}
+.subtitle{color:var(--muted);font-size:13px}.percent{font-size:30px;font-weight:800;color:var(--accent2);white-space:nowrap}
+.bar-shell{height:34px;background:var(--track);border-radius:999px;overflow:hidden;border:1px solid #353941;margin:16px 0 11px}
+.bar{height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 0 24px rgba(85,217,139,.25);transition:width .4s ease}
+.numbers{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:26px;gap:12px}.numbers strong{color:var(--text)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;color:var(--muted);font-size:12px;margin:0 0 7px 2px}
+input{width:100%;background:#111318;color:var(--text);border:1px solid var(--border);border-radius:13px;padding:14px 15px;font:inherit;outline:none}
+input:focus{border-color:var(--accent)}
+.remaining{margin-top:18px;padding:17px;border-radius:16px;background:#13161a;border:1px solid var(--border);display:flex;justify-content:space-between;gap:20px;align-items:center}
+.remaining span{color:var(--muted)}.remaining strong{font-size:20px}
+.log-section{margin-top:24px;padding-top:22px;border-top:1px solid var(--border)}
+.log-section h2{margin:0 0 6px;font-size:20px}.log-help{color:var(--muted);font-size:13px;margin-bottom:14px}
+.log-entry-form{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+button{border:0;border-radius:13px;padding:13px 18px;font:inherit;font-weight:700;cursor:pointer}
+.add-button{background:var(--accent);color:#0b1710;height:49px}.reset{margin-top:18px;width:100%;background:#272b32;color:#d9dde4}
+.log-list{margin-top:16px;display:grid;gap:9px;max-height:320px;overflow:auto}
+.log-item{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#13161a;border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.log-main{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.log-date{color:var(--muted);font-size:13px}.log-amount{font-weight:800;color:var(--accent2)}
+.delete-log{padding:7px 10px;border-radius:8px;background:transparent;color:var(--muted);border:1px solid var(--border);font-size:12px}
+.empty-log{color:var(--muted);font-size:13px;padding:12px 2px}.complete{display:none;margin-top:18px;text-align:center;color:var(--accent2);font-weight:800;font-size:18px}
+.install-note{display:none;margin:0 0 14px;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:#15181d;color:var(--muted);font-size:13px}
+@media(max-width:560px){.card{padding:20px}.grid,.log-entry-form{grid-template-columns:1fr}.add-button{width:100%}.top{align-items:center}.percent{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="install-note" id="installNote">On iPhone: open this page in Safari, tap Share, then Add to Home Screen.</div>
+  <div class="card">
+    <div class="top">
+      <div>
+        <h1>Bank of Daniel</h1>
+        <div class="subtitle">Offline savings tracker</div>
+      </div>
+      <div class="percent" id="percent">0%</div>
+    </div>
+
+    <div class="bar-shell"><div class="bar" id="bar"></div></div>
+    <div class="numbers">
+      <div>Saved: <strong id="savedText">$0</strong></div>
+      <div>Goal: <strong id="goalText">$10,000</strong></div>
+    </div>
+
+    <div class="grid">
+      <div><label for="saved">Current savings</label><input id="saved" type="number" min="0" step="1"></div>
+      <div><label for="goal">Savings goal</label><input id="goal" type="number" min="1" step="1"></div>
+    </div>
+
+    <div class="remaining"><span>Still to go</span><strong id="remaining">$10,000</strong></div>
+    <div class="complete" id="complete">Goal reached. Nice work.</div>
+
+    <div class="log-section">
+      <h2>Deposit Log</h2>
+      <div class="log-help">Record when you add money. Deposits automatically increase your current savings.</div>
+      <div class="log-entry-form">
+        <div><label for="logDate">Date</label><input id="logDate" type="date"></div>
+        <div><label for="logAmount">Amount added</label><input id="logAmount" type="number" min="0.01" step="0.01" placeholder="$100"></div>
+        <button class="add-button" id="addDeposit">Add</button>
+      </div>
+      <div class="log-list" id="logList"></div>
+    </div>
+
+    <button class="reset" id="reset">Reset tracker</button>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const savedInput=$('saved'),goalInput=$('goal'),percentEl=$('percent'),bar=$('bar');
+const savedText=$('savedText'),goalText=$('goalText'),remainingEl=$('remaining'),completeEl=$('complete');
+const logDate=$('logDate'),logAmount=$('logAmount'),logList=$('logList');
+let deposits=JSON.parse(localStorage.getItem('savingsDeposits')||'[]');
+
+const currency=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0});
+function update(){
+ const saved=Math.max(0,Number(savedInput.value)||0), goal=Math.max(1,Number(goalInput.value)||1);
+ const pct=Math.min(saved/goal*100,100), remaining=Math.max(goal-saved,0);
+ localStorage.setItem('savingsCurrent',saved);localStorage.setItem('savingsGoal',goal);
+ percentEl.textContent=pct.toFixed(1).replace('.0','')+'%';bar.style.width=pct+'%';
+ savedText.textContent=currency.format(saved);goalText.textContent=currency.format(goal);remainingEl.textContent=currency.format(remaining);
+ completeEl.style.display=saved>=goal?'block':'none';
+}
+function saveDeposits(){localStorage.setItem('savingsDeposits',JSON.stringify(deposits))}
+function formatDate(s){const [y,m,d]=s.split('-');return `${d}/${m}/${y}`}
+function renderLog(){
+ logList.innerHTML='';
+ if(!deposits.length){logList.innerHTML='<div class="empty-log">No deposits logged yet.</div>';return}
+ [...deposits].reverse().forEach(entry=>{
+   const item=document.createElement('div');item.className='log-item';
+   item.innerHTML=`<div class="log-main"><span class="log-date">${formatDate(entry.date)}</span><span class="log-amount">+${currency.format(entry.amount)}</span></div><button class="delete-log" data-id="${entry.id}">Delete</button>`;
+   logList.appendChild(item);
+ });
+ document.querySelectorAll('.delete-log').forEach(b=>b.onclick=()=>{
+   const id=Number(b.dataset.id),entry=deposits.find(d=>d.id===id); if(!entry)return;
+   savedInput.value=Math.max(0,(Number(savedInput.value)||0)-entry.amount);
+   deposits=deposits.filter(d=>d.id!==id);saveDeposits();update();renderLog();
+ });
+}
+$('addDeposit').onclick=()=>{
+ const date=logDate.value,amount=Number(logAmount.value);
+ if(!date||!amount||amount<=0){alert('Enter a date and an amount greater than $0.');return}
+ deposits.push({id:Date.now(),date,amount});savedInput.value=(Number(savedInput.value)||0)+amount;
+ saveDeposits();update();renderLog();logAmount.value='';logAmount.focus();
+};
+savedInput.oninput=update;goalInput.oninput=update;
+$('reset').onclick=()=>{
+ if(confirm('Reset Bank of Daniel?')){
+  savedInput.value=0;goalInput.value=10000;deposits=[];saveDeposits();update();renderLog();
+ }
+};
+savedInput.value=localStorage.getItem('savingsCurrent')??0;
+goalInput.value=localStorage.getItem('savingsGoal')??10000;
+logDate.valueAsDate=new Date();update();renderLog();
+
+const standalone=window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+if(!standalone) $('installNote').style.display='block';
+
+if('serviceWorker' in navigator){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js'));
+}
+</script>
+</body>
+</html>
