@@ -26,6 +26,7 @@ body{
 .app{width:min(720px,100%);margin:0 auto}
 .card{background:rgba(25,27,32,.96);border:1px solid var(--border);border-radius:24px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.35)}
 .top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:22px}
+.top-right{display:flex;align-items:center;gap:10px}
 h1{margin:0 0 5px;font-size:clamp(30px,8vw,42px);letter-spacing:-1.4px}
 .subtitle{color:var(--muted);font-size:13px}.percent{font-size:30px;font-weight:800;color:var(--accent2);white-space:nowrap}
 .bar-shell{height:34px;background:var(--track);border-radius:999px;overflow:hidden;border:1px solid #353941;margin:16px 0 11px}
@@ -48,7 +49,7 @@ button{border:0;border-radius:13px;padding:13px 18px;font:inherit;font-weight:70
 .delete-log{padding:7px 10px;border-radius:8px;background:transparent;color:var(--muted);border:1px solid var(--border);font-size:12px}
 .empty-log{color:var(--muted);font-size:13px;padding:12px 2px}.complete{display:none;margin-top:18px;text-align:center;color:var(--accent2);font-weight:800;font-size:18px}
 .install-note{display:none;margin:0 0 14px;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:#15181d;color:var(--muted);font-size:13px}
-@media(max-width:560px){.card{padding:20px}.grid,.log-entry-form{grid-template-columns:1fr}.add-button{width:100%}.top{align-items:center}.percent{font-size:26px}}
+@media(max-width:560px){.card{padding:20px}.grid,.log-entry-form{grid-template-columns:1fr}.add-button{width:100%}.top{align-items:center}.percent{font-size:26px}.top-right{flex-direction:column;align-items:flex-end}}
 </style>
 </head>
 <body>
@@ -60,7 +61,10 @@ button{border:0;border-radius:13px;padding:13px 18px;font:inherit;font-weight:70
         <h1>Bank of Daniel</h1>
         <div class="subtitle">Offline savings tracker</div>
       </div>
-      <div class="percent" id="percent">0%</div>
+      <div class="top-right">
+        <button id="cloudBtn" type="button" aria-label="Cloud sync">Sync</button>
+        <div class="percent" id="percent">0%</div>
+      </div>
     </div>
 
     <div class="bar-shell"><div class="bar" id="bar"></div></div>
@@ -98,6 +102,7 @@ const savedInput=$('saved'),goalInput=$('goal'),percentEl=$('percent'),bar=$('ba
 const savedText=$('savedText'),goalText=$('goalText'),remainingEl=$('remaining'),completeEl=$('complete');
 const logDate=$('logDate'),logAmount=$('logAmount'),logList=$('logList');
 let deposits=JSON.parse(localStorage.getItem('savingsDeposits')||'[]');
+let importingCloud=false;
 
 const currency=new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD',maximumFractionDigits:0});
 function update(){
@@ -109,6 +114,12 @@ function update(){
  completeEl.style.display=saved>=goal?'block':'none';
 }
 function saveDeposits(){localStorage.setItem('savingsDeposits',JSON.stringify(deposits))}
+function markLocalChange(){
+ if(importingCloud)return;
+ const t=Date.now();
+ localStorage.setItem('bankModifiedAt',String(t));
+ window.dispatchEvent(new CustomEvent('bank-local-change',{detail:{modifiedAt:t}}));
+}
 function formatDate(s){const [y,m,d]=s.split('-');return `${d}/${m}/${y}`}
 function renderLog(){
  logList.innerHTML='';
@@ -121,23 +132,43 @@ function renderLog(){
  document.querySelectorAll('.delete-log').forEach(b=>b.onclick=()=>{
    const id=Number(b.dataset.id),entry=deposits.find(d=>d.id===id); if(!entry)return;
    savedInput.value=Math.max(0,(Number(savedInput.value)||0)-entry.amount);
-   deposits=deposits.filter(d=>d.id!==id);saveDeposits();update();renderLog();
+   deposits=deposits.filter(d=>d.id!==id);saveDeposits();update();renderLog();markLocalChange();
  });
 }
 $('addDeposit').onclick=()=>{
  const date=logDate.value,amount=Number(logAmount.value);
  if(!date||!amount||amount<=0){alert('Enter a date and an amount greater than $0.');return}
  deposits.push({id:Date.now(),date,amount});savedInput.value=(Number(savedInput.value)||0)+amount;
- saveDeposits();update();renderLog();logAmount.value='';logAmount.focus();
+ saveDeposits();update();renderLog();markLocalChange();logAmount.value='';logAmount.focus();
 };
-savedInput.oninput=update;goalInput.oninput=update;
+savedInput.oninput=()=>{update();markLocalChange()};
+goalInput.oninput=()=>{update();markLocalChange()};
 $('reset').onclick=()=>{
  if(confirm('Reset Bank of Daniel?')){
-  savedInput.value=0;goalInput.value=10000;deposits=[];saveDeposits();update();renderLog();
+  savedInput.value=0;goalInput.value=10000;deposits=[];saveDeposits();update();renderLog();markLocalChange();
  }
 };
+
+window.bankExportState=()=>({
+ saved:Math.max(0,Number(savedInput.value)||0),
+ goal:Math.max(1,Number(goalInput.value)||1),
+ deposits:deposits.map(d=>({id:d.id,date:d.date,amount:Number(d.amount)||0})),
+ modifiedAt:Number(localStorage.getItem('bankModifiedAt')||0)
+});
+window.bankImportState=(state)=>{
+ if(!state)return;
+ importingCloud=true;
+ savedInput.value=Math.max(0,Number(state.saved)||0);
+ goalInput.value=Math.max(1,Number(state.goal)||10000);
+ deposits=Array.isArray(state.deposits)?state.deposits:[];
+ saveDeposits();update();renderLog();
+ localStorage.setItem('bankModifiedAt',String(Number(state.modifiedAt)||Date.now()));
+ importingCloud=false;
+};
+
 savedInput.value=localStorage.getItem('savingsCurrent')??0;
 goalInput.value=localStorage.getItem('savingsGoal')??10000;
+if(!localStorage.getItem('bankModifiedAt'))localStorage.setItem('bankModifiedAt','0');
 logDate.valueAsDate=new Date();update();renderLog();
 
 const standalone=window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
@@ -147,5 +178,7 @@ if('serviceWorker' in navigator){
  window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js'));
 }
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./bank-sync.js?v=2"></script>
 </body>
 </html>
