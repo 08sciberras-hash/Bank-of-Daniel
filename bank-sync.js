@@ -12,19 +12,24 @@ const localState=()=>window.bankExportState?window.bankExportState():null;
 function injectUI(){
  const css=document.createElement("style");
  css.textContent=`
- #cloudBtn{border:1px solid #30343c;background:#171a1d;color:#f5f7fa;border-radius:12px;padding:9px 12px;font-size:13px}
+ #cloudBtn{border:1px solid #30343c;background:#171a1d;color:#f5f7fa;border-radius:12px;padding:0 13px;min-height:44px;font-size:13px;white-space:nowrap}
  #cloudBtn.ok{border-color:#55d98b;color:#7cf0aa}
  .cloud-panel{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:none;align-items:flex-end;justify-content:center}
  .cloud-panel.open{display:flex}
- .cloud-sheet{width:min(620px,100%);background:#171a1d;color:#f5f7fa;border-radius:24px 24px 0 0;padding:18px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
- .cloud-sheet input{width:100%;margin:6px 0 12px;background:#101214;border:1px solid #30343c;border-radius:13px;color:#fff;padding:12px;font-size:16px}
+ .cloud-sheet{width:min(620px,100%);background:#171a1d;color:#f5f7fa;border-radius:24px 24px 0 0;padding:18px;padding-bottom:max(24px,env(safe-area-inset-bottom));max-height:92%;overflow:auto}
+ .cloud-sheet input{display:block;width:100%;max-width:100%;min-width:0;height:50px;min-height:50px;margin:6px 0 12px;background:#101214;border:1px solid #30343c;border-radius:13px;color:#fff;padding:0 14px;font-size:16px;line-height:1.2;outline:none}
+ .cloud-sheet input:focus{border-color:#55d98b}
+ .cloud-sheet input:focus-visible,.cloud-sheet button:focus-visible{outline:2px solid #7cf0aa;outline-offset:2px}
  .cloud-row{display:flex;gap:8px;flex-wrap:wrap}
- .cloud-sheet button{border:1px solid #30343c;background:#202428;color:#fff;border-radius:12px;padding:10px 13px;font-weight:700}
+ .cloud-sheet button{border:1px solid #30343c;background:#202428;color:#fff;border-radius:12px;padding:0 14px;min-height:44px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+ .cloud-sheet button:active{transform:translateY(1px)}
  .cloud-sheet .primary{background:#55d98b;color:#0b1710;border-color:#55d98b}
  .cloud-muted{color:#a7adb7;font-size:13px}
  .cloud-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
  .cloud-head h2{margin:0}
- .cloud-hidden{display:none!important}`;
+ .cloud-hidden{display:none!important}
+ @media(max-width:560px){.cloud-row button{flex:1 1 140px}.cloud-sheet{padding-left:16px;padding-right:16px}}
+ @media(hover:hover) and (pointer:fine){.cloud-sheet button:hover,#cloudBtn:hover{filter:brightness(1.08)}}`;
  document.head.appendChild(css);
 
  const panel=document.createElement("div");
@@ -33,7 +38,7 @@ function injectUI(){
    <div class="cloud-head"><h2>Cloud Sync</h2><button id="cloudClose" type="button">Close</button></div>
    <div id="cloudOut">
      <p class="cloud-muted">Use the same account on your iPhone and desktop. This is the same Supabase account system used by The Compendium.</p>
-     <input id="cloudEmail" name="bank-cloud-email" type="email" autocomplete="username" placeholder="Email">
+     <input id="cloudEmail" name="bank-cloud-email" type="email" autocomplete="username" inputmode="email" placeholder="Email">
      <input id="cloudPass" name="bank-cloud-password" type="password" autocomplete="current-password" placeholder="Password">
      <div class="cloud-row"><button class="primary" id="cloudSignIn" type="button">Sign in</button><button id="cloudSignUp" type="button">Create account</button></div>
    </div>
@@ -48,6 +53,7 @@ function injectUI(){
 
  cloudBtn.addEventListener("click",()=>panel.classList.add("open"));
  cloudClose.addEventListener("click",()=>panel.classList.remove("open"));
+ panel.addEventListener("click",e=>{if(e.target===panel)panel.classList.remove("open")});
  cloudSignIn.addEventListener("click",signIn);
  cloudSignUp.addEventListener("click",signUp);
  cloudSignOut.addEventListener("click",signOut);
